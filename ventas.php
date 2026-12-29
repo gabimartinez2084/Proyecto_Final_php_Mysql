@@ -80,6 +80,8 @@ if (isset($_POST['agregar_producto']) && !isset($_SESSION['ticket_venta_imprimir
                     'subtotal'      => $cantidad * $precioConIVA
                 ];
             }
+            $mensajeFeedback = "Producto agregado al carrito.";
+            $tipoAlerta = "exito";
         }
     }
 }
@@ -89,6 +91,8 @@ if (isset($_GET['eliminar_item']) && !isset($_SESSION['ticket_venta_imprimir']))
     $indexEliminar = (int)$_GET['eliminar_item'];
     if (isset($_SESSION['carrito'][$indexEliminar])) {
         array_splice($_SESSION['carrito'], $indexEliminar, 1);
+        $mensajeFeedback = "Producto quitado del carrito.";
+        $tipoAlerta = "exito";
     }
 }
 
@@ -221,8 +225,6 @@ if (isset($_SESSION['ticket_venta_imprimir'])) {
 // Cálculos de IVA discriminado (21%) para visualización en ticket
 $subtotalNetoSinIVA = $subtotalGeneral / (1 + IVA_PORCENTAJE);
 $montoIvaAcumulado  = $subtotalGeneral - $subtotalNetoSinIVA;
-
-$claseAlerta = ($tipoAlerta === 'exito') ? 'alerta-exito' : 'alerta-error';
 ?>
 
 <section class="banner-modulo no-imprimir">
@@ -236,12 +238,6 @@ $claseAlerta = ($tipoAlerta === 'exito') ? 'alerta-exito' : 'alerta-error';
 </section>
 
 <main class="contenedor-principal contenedor-fluido">
-    <?php if ($mensajeFeedback !== ''): ?>
-        <div class="no-imprimir mensaje-alerta <?= $claseAlerta ?>">
-            <?= htmlspecialchars($mensajeFeedback) ?>
-        </div>
-    <?php endif; ?>
-
     <div class="contenedor-dos-columnas-fluido">
         <!-- Columna Izquierda: Formularios -->
         <div class="columna-formulario no-imprimir tarjeta-card">
@@ -315,7 +311,14 @@ $claseAlerta = ($tipoAlerta === 'exito') ? 'alerta-exito' : 'alerta-error';
                                     <td class="texto-derecha">$<?= number_format($item['subtotal'], 2, ',', '.') ?></td>
                                     <td class="no-imprimir texto-centro">
                                         <?php if (!isset($_SESSION['ticket_venta_imprimir'])): ?>
-                                            <a href="ventas.php?eliminar_item=<?= $index ?>" style="text-decoration: none;">❌</a>
+                                            <a href="ventas.php?eliminar_item=<?= $index ?>"
+                                               onclick="event.preventDefault(); mostrarAlertaFarmacia({
+                                                   titulo: 'Quitar producto',
+                                                   texto: '¿Seguro que querés eliminar este producto del carrito?',
+                                                   icono: 'warning',
+                                                   confirmarUrl: this.href
+                                               });"
+                                               style="text-decoration: none;">❌</a>
                                         <?php else: ?>
                                             -
                                         <?php endif; ?>
@@ -336,16 +339,35 @@ $claseAlerta = ($tipoAlerta === 'exito') ? 'alerta-exito' : 'alerta-error';
                         <p><strong>IVA (21%):</strong> $<?= number_format($montoIvaAcumulado, 2, ',', '.') ?></p>
                         <p class="texto-descuento-os"><strong>Descuento Obra Social (<?= (int)$porcentajeDesc ?>%):</strong> -$<?= number_format($montoDescuentoGeneral, 2, ',', '.') ?></p>
                     </div>
-                    
+
                     <div class="ticket-total">
                         <span>TOTAL A PAGAR:</span>
                         <span>$<?= number_format($totalFinalGeneral, 2, ',', '.') ?></span>
                     </div>
 
                     <?php if (!isset($_SESSION['ticket_venta_imprimir'])): ?>
-                        <form method="POST" action="ventas.php" class="no-imprimir contenedor-acciones-carrito">
-                            <input type="submit" name="vaciar_carrito" value="Vaciar Carrito" class="btn-card btn-secundario">
-                            <input type="submit" name="registrar_venta_multiproducto" value="✅ Registrar Venta" class="btn-card">
+                        <form id="form-confirmar-venta" method="POST" action="ventas.php" class="no-imprimir contenedor-acciones-carrito">
+                            <button type="button"
+                                    class="btn-card btn-secundario"
+                                    onclick="mostrarAlertaFarmacia({
+                                        titulo: 'Vaciar carrito',
+                                        texto: '¿Seguro que querés vaciar el carrito actual?',
+                                        icono: 'warning',
+                                        confirmarUrl: 'ventas.php?nueva_venta=1'
+                                    });">
+                                Vaciar Carrito
+                            </button>
+                            <input type="hidden" name="registrar_venta_multiproducto" value="1">
+                            <button type="button"
+                                    class="btn-card"
+                                    onclick="mostrarAlertaFarmacia({
+                                        titulo: 'Confirmar venta',
+                                        texto: 'Se descontará el stock por regla FEFO y se emitirá el ticket.',
+                                        icono: 'question',
+                                        onConfirm: () => document.getElementById('form-confirmar-venta').submit()
+                                    });">
+                                ✅ Registrar Venta
+                            </button>
                         </form>
                     <?php else: ?>
                         <div class="no-imprimir mensaje-exito-impresion">
@@ -363,12 +385,33 @@ $claseAlerta = ($tipoAlerta === 'exito') ? 'alerta-exito' : 'alerta-error';
     </a>
 </main>
 
+<?php require "footer.php"; ?>
+
 <?php if ($imprimirAuto): ?>
 <script>
-    window.addEventListener('DOMContentLoaded', (event) => {
+document.addEventListener('DOMContentLoaded', () => {
+    if (typeof Swal !== 'undefined') {
+        Swal.fire({
+            title: 'Venta registrada',
+            text: <?= json_encode($mensajeFeedback) ?>,
+            icon: 'success',
+            confirmButtonColor: '#205278',
+            didClose: () => window.print()
+        });
+    } else {
+        alert(<?= json_encode($mensajeFeedback) ?>);
         window.print();
+    }
+});
+</script>
+<?php elseif ($mensajeFeedback !== ''): ?>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    mostrarAlertaFarmacia({
+        titulo: <?= json_encode($tipoAlerta === 'exito' ? 'Operación exitosa' : 'Atención') ?>,
+        texto: <?= json_encode($mensajeFeedback) ?>,
+        icono: <?= json_encode($tipoAlerta === 'exito' ? 'success' : 'error') ?>
     });
+});
 </script>
 <?php endif; ?>
-
-<?php require "footer.php"; ?>

@@ -58,7 +58,7 @@ if (isset($_POST['agregar_item_compra'])) {
             'precio_costo'      => $precioCosto,
             'subtotal'          => $cantidad * $precioCosto
         ];
-        
+
         unset($_SESSION['ticket_imprimir']);
 
         $mensaje = "Ítem agregado al pedido correctamente.";
@@ -73,6 +73,8 @@ if (isset($_GET['eliminar_item'])) {
     $indexEliminar = (int)$_GET['eliminar_item'];
     if (isset($_SESSION['carrito_compras'][$indexEliminar])) {
         array_splice($_SESSION['carrito_compras'], $indexEliminar, 1);
+        $mensaje = "Ítem eliminado del pedido.";
+        $tipoAlerta = "exito";
     }
 }
 
@@ -194,18 +196,12 @@ foreach ($itemsParaMostrar as $item) {
         </div>
     </section>
 
-    <?php if ($mensaje !== ''): ?>
-        <div class="no-imprimir mensaje-alerta <?= $tipoAlerta === 'exito' ? 'alerta-exito' : 'alerta-error' ?>" style="max-width: 1100px; margin: 15px auto; padding: 12px; border-radius: 8px; text-align: center; font-weight: bold;">
-            <?= htmlspecialchars($mensaje) ?>
-        </div>
-    <?php endif; ?>
-
     <div class="contenedor-dos-columnas-fluido" style="margin-top:20px;">
-        
+
         <!-- Columna Izquierda: Formulario de Carga (No Imprimir) -->
         <div class="columna-formulario no-imprimir tarjeta-card">
             <h2>Registrar Ingreso de Mercadería</h2>
-            
+
             <form method="POST" action="">
                 <div class="campo-login">
                     <label for="id_proveedor">1. Seleccionar Proveedor / Droguería:</label>
@@ -224,7 +220,7 @@ foreach ($itemsParaMostrar as $item) {
 
             <form method="POST" action="">
                 <input type="hidden" name="id_proveedor" value="<?= $idProveedorActual ?>">
-                
+
                 <div class="campo-login">
                     <label for="id_producto">2. Medicamento / Producto:</label>
                     <select name="id_producto" id="id_producto" class="input-login" required>
@@ -296,7 +292,14 @@ foreach ($itemsParaMostrar as $item) {
                                     <td class="texto-derecha">$<?= number_format($item['subtotal'], 2, ',', '.') ?></td>
                                     <td class="no-imprimir texto-centro">
                                         <?php if (!isset($_SESSION['ticket_imprimir'])): ?>
-                                            <a href="compras.php?eliminar_item=<?= $index ?>" style="text-decoration: none;">❌</a>
+                                            <a href="compras.php?eliminar_item=<?= $index ?>"
+                                               onclick="event.preventDefault(); mostrarAlertaFarmacia({
+                                                   titulo: 'Quitar producto',
+                                                   texto: '¿Seguro que querés eliminar este ítem del pedido?',
+                                                   icono: 'warning',
+                                                   confirmarUrl: this.href
+                                               });"
+                                               style="text-decoration: none;">❌</a>
                                         <?php else: ?>
                                             -
                                         <?php endif; ?>
@@ -318,9 +321,30 @@ foreach ($itemsParaMostrar as $item) {
                     </div>
 
                     <?php if (!isset($_SESSION['ticket_imprimir'])): ?>
-                        <form method="POST" action="" class="no-imprimir" style="display: flex; gap: 10px; margin-top: 20px;">
-                            <input type="submit" name="vaciar_carrito_compras" value="Vaciar" class="btn-card btn-secundario" style="flex: 1;">
-                            <input type="submit" name="confirmar_compra_total" value="✅ Confirmar" class="btn-card" style="flex: 2;">
+                        <form id="form-confirmar-compra" method="POST" action="" class="no-imprimir" style="display: flex; gap: 10px; margin-top: 20px;">
+                            <button type="button"
+                                    class="btn-card btn-secundario"
+                                    style="flex: 1;"
+                                    onclick="mostrarAlertaFarmacia({
+                                        titulo: 'Vaciar pedido',
+                                        texto: '¿Seguro que querés vaciar el carrito de compras?',
+                                        icono: 'warning',
+                                        confirmarUrl: 'compras.php?nueva_compra=1'
+                                    });">
+                                Vaciar
+                            </button>
+                            <input type="hidden" name="confirmar_compra_total" value="1">
+                            <button type="button"
+                                    class="btn-card"
+                                    style="flex: 2;"
+                                    onclick="mostrarAlertaFarmacia({
+                                        titulo: 'Confirmar compra',
+                                        texto: 'Se registrará el ingreso de mercadería y se actualizará el stock por lote.',
+                                        icono: 'question',
+                                        onConfirm: () => document.getElementById('form-confirmar-compra').submit()
+                                    });">
+                                ✅ Confirmar
+                            </button>
                         </form>
                     <?php else: ?>
                         <div class="no-imprimir" style="text-align: center; padding: 12px; background: #e2f0d9; border: 1px solid #c8e1b9; border-radius: 6px; color: #385723; font-weight: bold; margin-top: 20px;">
@@ -338,12 +362,33 @@ foreach ($itemsParaMostrar as $item) {
     </a>
 </main>
 
+<?php require "footer.php"; ?>
+
 <?php if ($imprimirAuto): ?>
 <script>
-    window.addEventListener('DOMContentLoaded', (event) => {
+document.addEventListener('DOMContentLoaded', () => {
+    if (typeof Swal !== 'undefined') {
+        Swal.fire({
+            title: 'Compra registrada',
+            text: <?= json_encode($mensaje) ?>,
+            icon: 'success',
+            confirmButtonColor: '#205278',
+            didClose: () => window.print()
+        });
+    } else {
+        alert(<?= json_encode($mensaje) ?>);
         window.print();
+    }
+});
+</script>
+<?php elseif ($mensaje !== ''): ?>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    mostrarAlertaFarmacia({
+        titulo: <?= json_encode($tipoAlerta === 'exito' ? 'Operación exitosa' : 'Atención') ?>,
+        texto: <?= json_encode($mensaje) ?>,
+        icono: <?= json_encode($tipoAlerta === 'exito' ? 'success' : 'error') ?>
     });
+});
 </script>
 <?php endif; ?>
-
-<?php require "footer.php"; ?>

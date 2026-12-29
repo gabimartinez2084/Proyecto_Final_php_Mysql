@@ -14,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($usuarioIngresado !== '' && $claveIngresada !== '') {
         try {
             $sql = "SELECT * FROM usuarios WHERE nombre_usuario = :usuario";
-            
+
             $stmt = $pdo->prepare($sql);
             $stmt->execute(['usuario' => $usuarioIngresado]);
             $datosUsuario = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -23,7 +23,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($datosUsuario['estado'] === 'Inactivo') {
                     $mensajeError = "Usuario inactivo. Acceso denegado, consulte con la administración.";
                 } elseif ($datosUsuario['contrasena_hash'] === $claveIngresada) {
-                    // CORREGIDO: Usamos $datosUsuario en lugar de $userObj
                     $_SESSION['usuario']        = $datosUsuario['nombre_usuario'];
                     $_SESSION['usuario_nombre'] = $datosUsuario['nombre_completo'];
                     $_SESSION['id_usuario']     = $datosUsuario['id_usuario'];
@@ -74,12 +73,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <h2>Iniciar sesión</h2>
             <p class="subtext">Ingresá tus credenciales autorizadas</p>
 
-            <?php if ($mensajeError !== ''): ?>
-                <div class="alerta-error">
-                    ⚠️ <?= htmlspecialchars($mensajeError) ?>
-                </div>
-            <?php endif; ?>
-
             <form action="" method="POST">
                 <div class="campo-form">
                     <label for="usuario">Usuario:</label>
@@ -95,6 +88,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </form>
         </div>
     </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="js/alertas.js"></script>
+    <?php if ($mensajeError !== ''): ?>
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        mostrarAlertaFarmacia({
+            titulo: 'Acceso denegado',
+            texto: <?= json_encode($mensajeError) ?>,
+            icono: 'error'
+        });
+    });
+    </script>
+    <?php endif; ?>
 
 </body>
 </html>

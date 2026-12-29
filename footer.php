@@ -28,5 +28,8 @@ $telefonoFooter  = $telefono ?? "(0294) 440-0000";
         </div>
     </footer>
 
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="js/alertas.js"></script>
+
 </body>
 </html>

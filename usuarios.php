@@ -85,12 +85,6 @@ try {
         </div>
     </section>
 
-    <?php if ($mensaje !== ''): ?>
-        <div class="no-imprimir" style="width: 100%; max-width: 1100px; margin: 15px auto; padding: 12px; border-radius: 8px; text-align: center; font-weight: bold; background-color: <?= $tipoAlerta === 'exito' ? '#d4edda' : '#f8d7da' ?>; color: <?= $tipoAlerta === 'exito' ? '#155724' : '#721c24' ?>; border: 1px solid <?= $tipoAlerta === 'exito' ? '#c3e6cb' : '#f5c6cb' ?>;">
-            <?= htmlspecialchars($mensaje) ?>
-        </div>
-    <?php endif; ?>
-
     <div class="contenedor-dos-columnas" style="margin-top: 20px;">
         <!-- Columna Izquierda: Formulario de Alta -->
         <div class="columna-formulario no-imprimir">
@@ -147,7 +141,7 @@ try {
                                 <small style="color: #666;"><?= htmlspecialchars($usr['nombre_completo'] ?? '-') ?></small>
                             </td>
                             <!-- Formulario integrado en cada fila para actualizar rol y estado de forma dinámica -->
-                            <form method="POST" action="">
+                            <form id="form-usr-<?= $usr['id_usuario'] ?>" method="POST" action="">
                                 <input type="hidden" name="id_usuario" value="<?= $usr['id_usuario'] ?>">
                                 <td>
                                     <select name="rol_actualizar" style="padding: 4px; font-size: 0.9rem;">
@@ -164,7 +158,18 @@ try {
                                     </select>
                                 </td>
                                 <td class="no-imprimir" style="text-align: center;">
-                                    <button type="submit" name="actualizar_usuario" class="btn-card" style="padding: 5px 10px; font-size: 0.85rem; background-color: #0056b3; color: white; border: none; border-radius: 4px; cursor: pointer;">Guardar</button>
+                                    <input type="hidden" name="actualizar_usuario" value="1">
+                                    <button type="button"
+                                            class="btn-card"
+                                            style="padding: 5px 10px; font-size: 0.85rem; background-color: #0056b3; color: white; border: none; border-radius: 4px; cursor: pointer;"
+                                            onclick="mostrarAlertaFarmacia({
+                                                titulo: 'Guardar cambios',
+                                                texto: '¿Confirmás actualizar el rol y estado de <?= htmlspecialchars($usr['nombre_usuario'], ENT_QUOTES) ?>?',
+                                                icono: 'question',
+                                                onConfirm: () => document.getElementById('form-usr-<?= $usr['id_usuario'] ?>').submit()
+                                            });">
+                                        Guardar
+                                    </button>
                                 </td>
                             </form>
                         </tr>
@@ -173,10 +178,22 @@ try {
             </table>
         </div>
     </div>
-	<!-- Botón Volver al Panel -->
+    <!-- Botón Volver al Panel -->
     <a href="gestion.php" class="btn-volver-panel" title="Volver al Panel de Gestión">
         ← Volver al Panel
     </a>
 </main>
 
 <?php require "footer.php"; ?>
+
+<?php if ($mensaje !== ''): ?>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    mostrarAlertaFarmacia({
+        titulo: <?= json_encode($tipoAlerta === 'exito' ? 'Operación exitosa' : 'Atención') ?>,
+        texto: <?= json_encode($mensaje) ?>,
+        icono: <?= json_encode($tipoAlerta === 'exito' ? 'success' : 'error') ?>
+    });
+});
+</script>
+<?php endif; ?>

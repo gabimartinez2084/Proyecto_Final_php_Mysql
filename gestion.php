@@ -55,6 +55,12 @@ try {
     $alertasFefo = 0;
     $listaFefo = [];
 }
+
+$errorAcceso = $_GET['error'] ?? '';
+$mostrarToastPanel = empty($_SESSION['alerta_panel_mostrada']) && ($alertasStock > 0 || $alertasFefo > 0);
+if ($mostrarToastPanel) {
+    $_SESSION['alerta_panel_mostrada'] = true;
+}
 ?>
 
 <section class="banner-modulo no-imprimir">
@@ -68,10 +74,10 @@ try {
 </section>
 
 <main class="contenedor-principal contenedor-fluido">
-    
+
     <!-- Contenedor general en dos columnas -->
     <div class="panel-layout-dos-columnas">
-        
+
         <!-- Columna Izquierda: Botones de Acceso Rápido -->
         <aside class="panel-sidebar-izq">
             <h3>Navegación</h3>
@@ -104,7 +110,7 @@ try {
 
         <!-- Columna Derecha: Métricas y Tablas de Control -->
         <div class="panel-contenido-der">
-            
+
             <!-- Tarjetas de Métricas Superiores -->
             <div class="dashboard-cards">
                 <div class="card-metrica card-metrica-azul">
@@ -187,7 +193,7 @@ try {
                     <tbody>
                         <?php if (count($listaFefo) > 0): ?>
                             <?php foreach ($listaFefo as $lote): ?>
-                                <?php 
+                                <?php
                                     $dias = (int)$lote['dias_para_vencer'];
                                     $vencido = $dias < 0;
                                 ?>
@@ -219,3 +225,24 @@ try {
 </main>
 
 <?php require "footer.php"; ?>
+
+<?php if ($errorAcceso === 'acceso_denegado'): ?>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    mostrarAlertaFarmacia({
+        titulo: 'Acceso denegado',
+        texto: 'Tu rol actual no tiene permisos para acceder a ese módulo.',
+        icono: 'error'
+    });
+});
+</script>
+<?php elseif ($mostrarToastPanel): ?>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    mostrarToastFarmacia({
+        titulo: <?= json_encode("Alertas activas: {$alertasStock} en stock mínimo · {$alertasFefo} FEFO") ?>,
+        icono: 'warning'
+    });
+});
+</script>
+<?php endif; ?>
