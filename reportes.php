@@ -157,10 +157,13 @@ try {
                     <?php foreach ($ventas as $v): ?>
                         <?php 
                             $stmtDetVentas = $pdo->prepare("
-                                SELECT p.descripcion, dv.cantidad, dv.precio_unitario, l.numero_lote
+                                SELECT COALESCE(p.descripcion, 'Producto de lote eliminado') AS descripcion,
+                                       dv.cantidad,
+                                       dv.precio_unitario,
+                                       COALESCE(l.numero_lote, 'Lote eliminado') AS numero_lote
                                 FROM detalle_ventas dv
-                                INNER JOIN lotes l ON dv.id_lote = l.id_lote
-                                INNER JOIN productos p ON l.id_producto = p.id_producto
+                                LEFT JOIN lotes l ON dv.id_lote = l.id_lote
+                                LEFT JOIN productos p ON l.id_producto = p.id_producto
                                 WHERE dv.id_venta = :id_v
                             ");
                             $stmtDetVentas->execute(['id_v' => $v['id_venta']]);
@@ -265,10 +268,14 @@ try {
                 <?php foreach ($compras as $c): ?>
                     <?php 
                         $stmtDetCompras = $pdo->prepare("
-                            SELECT p.descripcion, dc.cantidad, dc.precio_costo, l.numero_lote, l.fecha_vencimiento
+                            SELECT COALESCE(p.descripcion, 'Producto de lote eliminado') AS descripcion,
+                                   dc.cantidad,
+                                   dc.precio_costo,
+                                   COALESCE(l.numero_lote, 'Lote eliminado') AS numero_lote,
+                                   l.fecha_vencimiento
                             FROM detalle_compras dc
-                            INNER JOIN lotes l ON dc.id_lote = l.id_lote
-                            INNER JOIN productos p ON l.id_producto = p.id_producto
+                            LEFT JOIN lotes l ON dc.id_lote = l.id_lote
+                            LEFT JOIN productos p ON l.id_producto = p.id_producto
                             WHERE dc.id_compra = :id_c
                         ");
                         $stmtDetCompras->execute(['id_c' => $c['id_compra']]);
@@ -300,7 +307,9 @@ try {
                                         <tr>
                                             <td><?= htmlspecialchars($dc['descripcion']) ?></td>
                                             <td><?= htmlspecialchars($dc['numero_lote']) ?></td>
-                                            <td><?= date('d/m/Y', strtotime($dc['fecha_vencimiento'])) ?></td>
+                                            <td>
+                                                <?= !empty($dc['fecha_vencimiento']) ? date('d/m/Y', strtotime($dc['fecha_vencimiento'])) : '-' ?>
+                                            </td>
                                             <td class="texto-centro"><?= $dc['cantidad'] ?></td>
                                             <td class="texto-derecha">$<?= number_format($dc['precio_costo'], 2, ',', '.') ?></td>
                                             <td class="texto-derecha">$<?= number_format($dc['cantidad'] * $dc['precio_costo'], 2, ',', '.') ?></td>

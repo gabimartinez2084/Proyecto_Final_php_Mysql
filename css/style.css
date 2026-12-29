@@ -1863,7 +1863,7 @@ body.body-login-fullscreen {
     flex: 1;
 }
 
-/* Ajuste responsive para pantallas pequeñas */
+
 @media (max-width: 768px) {
     .panel-layout-dos-columnas {
         flex-direction: column;
@@ -1895,4 +1895,87 @@ body.body-login-fullscreen {
 .texto-verde {
     color: #2c7a7b !important;
     font-weight: bold;
+}
+
+/* =====================================
+   ESTILOS STOCK
+   ===================================== */
+
+.tabla-stock .celda-acciones {
+    white-space: nowrap;
+    min-width: 165px;
+}
+
+.tabla-stock .acciones-fila {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+
+.tabla-stock .form-eliminar-fila,
+.tabla-stock .celda-acciones form {
+    display: inline-flex !important;
+    align-items: center !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    width: auto !important;
+    min-width: 0 !important;
+    position: static !important;
+}
+
+.tabla-stock .form-eliminar-fila::before,
+.tabla-stock .form-eliminar-fila::after,
+.tabla-stock .celda-acciones form::before,
+.tabla-stock .celda-acciones form::after {
+    content: none !important;
+    display: none !important;
+}
+
+
+.tabla-stock .btn-tabla-accion {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 6px 10px;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: none;
+    width: auto;
+}
+
+.tabla-stock .btn-tabla-accion::before,
+.tabla-stock .btn-tabla-accion::after {
+    content: none !important;
+}
+
+.tabla-stock .btn-editar {
+    background-color: #2563eb;
+    color: #fff;
+}
+
+.tabla-stock .btn-editar:hover {
+    background-color: #1d4ed8;
+}
+
+.tabla-stock .btn-eliminar {
+    background-color: #dc2626;
+    color: #fff;
+}
+
+.tabla-stock .btn-eliminar:hover {
+    background-color: #b91c1c;
 }

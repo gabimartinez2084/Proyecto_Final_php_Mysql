@@ -12,7 +12,7 @@ class ProductoModel {
     }
 
     public function obtenerInventarioPorLotes($busqueda = '') {
-        $sql = "SELECT p.codigo_barras, p.descripcion, l.cantidad_disponible, l.numero_lote, l.fecha_vencimiento,
+        $sql = "SELECT l.id_lote, p.codigo_barras, p.descripcion, l.cantidad_disponible, l.numero_lote, l.fecha_vencimiento,
                        DATEDIFF(l.fecha_vencimiento, CURDATE()) AS dias_para_vencer
                 FROM lotes l
                 INNER JOIN productos p ON l.id_producto = p.id_producto";
@@ -38,4 +38,3 @@ class ProductoModel {
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 }
-?>
